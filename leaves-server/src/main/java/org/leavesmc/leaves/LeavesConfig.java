@@ -205,6 +205,30 @@ public final class LeavesConfig {
                 }
             }
 
+            @GlobalConfig(value = "autosave-max-per-tick", validator = AutosaveMaxPerTickValidator.class)
+            public String autosaveMaxPerTick = "";
+
+            private static class AutosaveMaxPerTickValidator extends StringConfigValidator {
+                @Override
+                public void verify(String old, String value) throws IllegalArgumentException {
+                    if (!value.isEmpty() && !value.equalsIgnoreCase("null")) {
+                        try {
+                            Integer.parseInt(value);
+                        } catch (NumberFormatException e) {
+                            throw new IllegalArgumentException("autosave-max-per-tick need a number or null");
+                        }
+                    }
+                }
+            }
+
+            public int autosaveMaxPerTick() {
+                if (autosaveMaxPerTick.isEmpty() || autosaveMaxPerTick.equalsIgnoreCase("null")) {
+                    return io.papermc.paper.configuration.GlobalConfiguration.get().playerAutoSave.maxPerTick();
+                } else {
+                    return Integer.parseInt(autosaveMaxPerTick);
+                }
+            }
+
             private static class BotSubcommandValidator extends BooleanConfigValidator {
                 private final List<String> subcommands;
 

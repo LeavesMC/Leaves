@@ -206,26 +206,22 @@ public final class LeavesConfig {
             }
 
             @GlobalConfig(value = "autosave-max-per-tick", validator = AutosaveMaxPerTickValidator.class)
-            public String autosaveMaxPerTick = "";
+            public String autosaveMaxPerTickString = "";
+            public int autosaveMaxPerTick = io.papermc.paper.configuration.GlobalConfiguration.get().playerAutoSave.maxPerTick();
 
             private static class AutosaveMaxPerTickValidator extends StringConfigValidator {
+
                 @Override
                 public void verify(String old, String value) throws IllegalArgumentException {
-                    if (!value.isEmpty() && !value.equalsIgnoreCase("null")) {
-                        try {
-                            Integer.parseInt(value);
-                        } catch (NumberFormatException e) {
-                            throw new IllegalArgumentException("autosave-max-per-tick need a number or null");
-                        }
+                    if (value.isEmpty() || value.equalsIgnoreCase("null")) {
+                        LeavesConfig.modify.fakeplayer.autosaveMaxPerTick = GlobalConfiguration.get().playerAutoSave.maxPerTick();
+                        return;
                     }
-                }
-            }
-
-            public int autosaveMaxPerTick() {
-                if (autosaveMaxPerTick.isEmpty() || autosaveMaxPerTick.equalsIgnoreCase("null")) {
-                    return io.papermc.paper.configuration.GlobalConfiguration.get().playerAutoSave.maxPerTick();
-                } else {
-                    return Integer.parseInt(autosaveMaxPerTick);
+                    try {
+                        LeavesConfig.modify.fakeplayer.autosaveMaxPerTick = Integer.parseInt(value);
+                    } catch (NumberFormatException e) {
+                        throw new IllegalArgumentException("autosave-max-per-tick need a number or null");
+                    }
                 }
             }
 

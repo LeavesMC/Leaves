@@ -13,6 +13,7 @@ import org.bukkit.permissions.Permission;
 import org.bukkit.permissions.PermissionDefault;
 import org.bukkit.plugin.PluginManager;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 import org.leavesmc.leaves.bot.BotList;
 import org.leavesmc.leaves.bot.ServerBot;
 import org.leavesmc.leaves.command.bot.BotCommand;
@@ -53,6 +54,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.Random;
 import java.util.function.Predicate;
 
@@ -202,6 +204,31 @@ public final class LeavesConfig {
             private static class CanManualSaveAndLoadValidator extends BotSubcommandValidator {
                 private CanManualSaveAndLoadValidator() {
                     super("save", "load");
+                }
+            }
+
+            @GlobalConfig(value = "autosave-max-per-tick", validator = AutosaveMaxPerTickValidator.class)
+            public String autosaveMaxPerTickString = "";
+
+            private @Nullable Integer autosaveMaxPerTickParsed = null;
+
+            public int autosaveMaxPerTick() {
+                return Objects.requireNonNullElse(autosaveMaxPerTickParsed, GlobalConfiguration.get().playerAutoSave.maxPerTick());
+            }
+
+            private static class AutosaveMaxPerTickValidator extends StringConfigValidator {
+
+                @Override
+                public void verify(String old, String value) throws IllegalArgumentException {
+                    if (value.isEmpty() || value.equalsIgnoreCase("null")) {
+                        LeavesConfig.modify.fakeplayer.autosaveMaxPerTickParsed = null;
+                        return;
+                    }
+                    try {
+                        LeavesConfig.modify.fakeplayer.autosaveMaxPerTickParsed = Integer.parseInt(value);
+                    } catch (NumberFormatException e) {
+                        throw new IllegalArgumentException("autosave-max-per-tick need a number or null");
+                    }
                 }
             }
 

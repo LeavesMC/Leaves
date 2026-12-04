@@ -76,11 +76,20 @@ public class BotList {
     public void saveAllResumeBots(final int interval) {
         MCUtil.ensureMain("Save Bots", () -> {
             final long now = MinecraftServer.currentTick;
+            int numSaved = 0;
+            int autosaveMaxPerTick = LeavesConfig.modify.fakeplayer.autosaveMaxPerTick();
             for (ServerBot bot : bots) {
                 if (interval == -1 || now - bot.lastSave >= interval) {
-                    this.resumeDataStorage.save(bot);
+                    this.resumeDataStorage.save(bot, false);
                     bot.lastSave = MinecraftServer.currentTick;
+                    numSaved++;
+                    if (interval != -1 && numSaved >= autosaveMaxPerTick) {
+                        break;
+                    }
                 }
+            }
+            if (numSaved > 0) {
+                this.resumeDataStorage.saveBotList();
             }
             return null;
         });

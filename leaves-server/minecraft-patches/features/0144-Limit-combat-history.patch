@@ -1,0 +1,33 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: TianKong-y <36159965+TianKong-y@users.noreply.github.com>
+Date: Sun, 13 Dec 2026 17:11:38 +0800
+Subject: [PATCH] Limit combat history
+
+Adapted from PaperMC/Paper#13455 (MC-301114).
+
+diff --git a/net/minecraft/world/damagesource/CombatTracker.java b/net/minecraft/world/damagesource/CombatTracker.java
+index ffdfb4c4e3d6496ebdba6e4bad7146a9cbdcf5ec..8df5ecc26e3a195ac08f1c9021d8d672f1d3e0bb 100644
+--- a/net/minecraft/world/damagesource/CombatTracker.java
++++ b/net/minecraft/world/damagesource/CombatTracker.java
+@@ -22,7 +22,7 @@ public class CombatTracker {
+     private static final Style INTENTIONAL_GAME_DESIGN_STYLE = Style.EMPTY
+         .withClickEvent(new ClickEvent.OpenUrl(CommonLinks.INTENTIONAL_GAME_DESIGN_BUG))
+         .withHoverEvent(new HoverEvent.ShowText(Component.literal("MCPE-28723")));
+-    public final List<CombatEntry> entries = Lists.newArrayList();
++    public final List<CombatEntry> entries = new net.minecraft.util.ArrayListDeque<>(); // Leaves - limit combat history
+     public final LivingEntity mob;
+     private int lastDamageTime;
+     private int combatStartTime;
+@@ -47,6 +47,12 @@ public class CombatTracker {
+     public void recordDamageAndCheckCombatState(final CombatEntry combatEntry) {
+         final DamageSource source = combatEntry.source();
+     // Paper end - Combat tracker API
++        // Leaves start - limit combat history
++        final int limit = org.leavesmc.leaves.LeavesConfig.performance.maxTrackingCombatEntries;
++        while (limit > 0 && this.entries.size() >= limit) {
++            this.entries.removeFirst();
++        }
++        // Leaves end - limit combat history
+         this.entries.add(combatEntry);
+         this.lastDamageTime = this.mob.tickCount;
+         this.takingDamage = true;

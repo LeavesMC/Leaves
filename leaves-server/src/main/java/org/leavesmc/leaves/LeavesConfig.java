@@ -824,6 +824,9 @@ public final class LeavesConfig {
             public boolean damageLambda = true;
         }
 
+        @GlobalConfig("max-tracking-combat-entries")
+        public int maxTrackingCombatEntries = 10240;
+
         @GlobalConfig("optimized-dragon-respawn")
         public boolean optimizedDragonRespawn = false;
 

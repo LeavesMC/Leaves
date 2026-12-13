@@ -824,9 +824,8 @@ public final class LeavesConfig {
             public boolean damageLambda = true;
         }
 
-        // MC-301114. Non-positive values allow unlimited per-entity combat history.
         @GlobalConfig("max-tracking-combat-entries")
-        public int maxTrackingCombatEntries = 10_240;
+        public int maxTrackingCombatEntries = 10240;
 
         @GlobalConfig("optimized-dragon-respawn")
         public boolean optimizedDragonRespawn = false;

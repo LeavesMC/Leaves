@@ -1,15 +1,12 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: TianKong-y <36159965+TianKong-y@users.noreply.github.com>
 Date: Sun, 13 Dec 2026 17:11:38 +0800
-Subject: [PATCH] Bound combat history for continuously damaged entities
+Subject: [PATCH] Limit combat history
 
-Adapt the approach from PaperMC/Paper#13455 (MC-301114) to Leaves.
-Evict the oldest damage sources before appending a new entry, including
-when the configured limit has been lowered during combat. Keep the
-normal combat state and reset logic intact.
+Adapted from PaperMC/Paper#13455 (MC-301114).
 
 diff --git a/net/minecraft/world/damagesource/CombatTracker.java b/net/minecraft/world/damagesource/CombatTracker.java
-index ffdfb4c4e3d6496ebdba6e4bad7146a9cbdcf5ec..ef4f8a72d44188b442d5244e59fb2ff7c0cdc903 100644
+index ffdfb4c4e3d6496ebdba6e4bad7146a9cbdcf5ec..c4333936b9e61c28cb28f863f95d5c103f8b319c 100644
 --- a/net/minecraft/world/damagesource/CombatTracker.java
 +++ b/net/minecraft/world/damagesource/CombatTracker.java
 @@ -1,6 +1,5 @@
@@ -24,21 +21,20 @@ index ffdfb4c4e3d6496ebdba6e4bad7146a9cbdcf5ec..ef4f8a72d44188b442d5244e59fb2ff7
          .withClickEvent(new ClickEvent.OpenUrl(CommonLinks.INTENTIONAL_GAME_DESIGN_BUG))
          .withHoverEvent(new HoverEvent.ShowText(Component.literal("MCPE-28723")));
 -    public final List<CombatEntry> entries = Lists.newArrayList();
-+    public final List<CombatEntry> entries = new net.minecraft.util.ArrayListDeque<>(); // Leaves - bound combat history (MC-301114)
++    public final List<CombatEntry> entries = new net.minecraft.util.ArrayListDeque<>(); // Leaves - limit combat history
      public final LivingEntity mob;
      private int lastDamageTime;
      private int combatStartTime;
-@@ -47,6 +46,13 @@ public class CombatTracker {
+@@ -47,6 +46,12 @@ public class CombatTracker {
      public void recordDamageAndCheckCombatState(final CombatEntry combatEntry) {
          final DamageSource source = combatEntry.source();
      // Paper end - Combat tracker API
-+        // Leaves start - bound combat history (MC-301114)
-+        // Repeated hits can keep combat active indefinitely, retaining every damage source.
++        // Leaves start - limit combat history
 +        final int limit = org.leavesmc.leaves.LeavesConfig.performance.maxTrackingCombatEntries;
 +        while (limit > 0 && this.entries.size() >= limit) {
 +            this.entries.removeFirst();
 +        }
-+        // Leaves end - bound combat history (MC-301114)
++        // Leaves end - limit combat history
          this.entries.add(combatEntry);
          this.lastDamageTime = this.mob.tickCount;
          this.takingDamage = true;

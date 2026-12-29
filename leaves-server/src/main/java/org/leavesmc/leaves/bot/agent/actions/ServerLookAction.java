@@ -19,9 +19,7 @@ import org.leavesmc.leaves.entity.bot.actions.CraftLookAction;
 
 public class ServerLookAction extends AbstractBotAction<ServerLookAction> {
 
-    private static final Vector ZERO_VECTOR = new Vector(0, 0, 0);
-
-    private Vector pos = ZERO_VECTOR;
+    private Vector pos = new Vector();
     private ServerPlayer target = null;
 
     public ServerLookAction() {
@@ -55,14 +53,9 @@ public class ServerLookAction extends AbstractBotAction<ServerLookAction> {
     @NotNull
     public CompoundTag save(@NotNull CompoundTag nbt) {
         super.save(nbt);
-        if (target != null) {
-            this.pos.setX(this.target.getX());
-            this.pos.setY(this.target.getY());
-            this.pos.setZ(this.target.getZ());
-        }
-        nbt.putDouble("x", this.pos.getX());
-        nbt.putDouble("y", this.pos.getY());
-        nbt.putDouble("z", this.pos.getZ());
+        nbt.putDouble("x", target == null ? pos.getX() : target.getX());
+        nbt.putDouble("y", target == null ? pos.getY() : target.getY());
+        nbt.putDouble("z", target == null ? pos.getZ() : target.getZ());
         return nbt;
     }
 
@@ -97,7 +90,7 @@ public class ServerLookAction extends AbstractBotAction<ServerLookAction> {
         if (target != null) {
             bot.faceLocation(target.getBukkitEntity().getLocation());
         } else {
-            bot.look(pos.subtract(bot.getLocation().toVector()), false);
+            bot.look(pos.clone().subtract(bot.getLocation().toVector()), false);
         }
         return true;
     }

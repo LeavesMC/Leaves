@@ -13,6 +13,7 @@ import org.leavesmc.leaves.entity.bot.actions.CraftBotAction;
 import org.leavesmc.leaves.entity.bot.actions.CraftRotationAction;
 
 import java.text.DecimalFormat;
+import java.util.Locale;
 
 public class ServerRotationAction extends AbstractBotAction<ServerRotationAction> {
 
@@ -25,7 +26,7 @@ public class ServerRotationAction extends AbstractBotAction<ServerRotationAction
                 CommandSender sender = context.getSender();
                 if (sender instanceof Entity entity) {
                     builder.suggest(
-                        DF.format(entity.getYaw()),
+                        String.format(Locale.ROOT, "%.2f", entity.getYaw()),
                         Component.literal("current player yaw")
                     );
                 }
@@ -36,7 +37,7 @@ public class ServerRotationAction extends AbstractBotAction<ServerRotationAction
                 CommandSender sender = context.getSender();
                 if (sender instanceof Entity entity) {
                     builder.suggest(
-                        DF.format(entity.getPitch()),
+                        String.format(Locale.ROOT, "%.2f", entity.getPitch()),
                         Component.literal("current player pitch")
                     );
                 }

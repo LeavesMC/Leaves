@@ -12,11 +12,9 @@ import org.leavesmc.leaves.command.CommandContext;
 import org.leavesmc.leaves.entity.bot.actions.CraftBotAction;
 import org.leavesmc.leaves.entity.bot.actions.CraftRotationAction;
 
-import java.text.DecimalFormat;
+import java.util.Locale;
 
 public class ServerRotationAction extends AbstractBotAction<ServerRotationAction> {
-
-    private static final DecimalFormat DF = new DecimalFormat("0.00");
 
     public ServerRotationAction() {
         super("rotation");
@@ -25,7 +23,7 @@ public class ServerRotationAction extends AbstractBotAction<ServerRotationAction
                 CommandSender sender = context.getSender();
                 if (sender instanceof Entity entity) {
                     builder.suggest(
-                        DF.format(entity.getYaw()),
+                        String.format(Locale.ROOT, "%.2f", entity.getYaw()),
                         Component.literal("current player yaw")
                     );
                 }
@@ -36,7 +34,7 @@ public class ServerRotationAction extends AbstractBotAction<ServerRotationAction
                 CommandSender sender = context.getSender();
                 if (sender instanceof Entity entity) {
                     builder.suggest(
-                        DF.format(entity.getPitch()),
+                        String.format(Locale.ROOT, "%.2f", entity.getPitch()),
                         Component.literal("current player pitch")
                     );
                 }
@@ -76,8 +74,8 @@ public class ServerRotationAction extends AbstractBotAction<ServerRotationAction
 
     @Override
     public String getActionDataString(@NotNull ExtraData data) {
-        data.add("yaw", DF.format(this.yaw));
-        data.add("pitch", DF.format(this.pitch));
+        data.add("yaw", String.format(Locale.ROOT, "%.2f", this.yaw));
+        data.add("pitch", String.format(Locale.ROOT, "%.2f", this.pitch));
         return super.getActionDataString(data);
     }
 

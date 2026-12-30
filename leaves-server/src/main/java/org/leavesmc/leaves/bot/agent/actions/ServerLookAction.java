@@ -19,7 +19,9 @@ import org.leavesmc.leaves.entity.bot.actions.CraftLookAction;
 
 public class ServerLookAction extends AbstractBotAction<ServerLookAction> {
 
-    private Vector pos = new Vector();
+    private static final Vector ZERO_VECTOR = new Vector();
+
+    private Vector pos = ZERO_VECTOR;
     private ServerPlayer target = null;
 
     public ServerLookAction() {
@@ -74,7 +76,7 @@ public class ServerLookAction extends AbstractBotAction<ServerLookAction> {
     }
 
     public Vector getPos() {
-        return this.pos;
+        return this.pos == ZERO_VECTOR ? ZERO_VECTOR.clone() : this.pos;
     }
 
     public void setTarget(ServerPlayer player) {

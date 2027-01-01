@@ -21,14 +21,11 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.component.Fireworks;
-import net.minecraft.world.item.component.ProvidesTrimMaterial;
 import net.minecraft.world.item.crafting.FireworkRocketRecipe;
 import net.minecraft.world.item.crafting.Ingredient;
-import net.minecraft.world.item.crafting.MapCloningRecipe;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.SmithingTransformRecipe;
 import net.minecraft.world.item.crafting.SmithingTrimRecipe;
-import net.minecraft.world.item.crafting.TippedArrowRecipe;
 import net.minecraft.world.item.crafting.TransmuteRecipe;
 import net.minecraft.world.item.crafting.display.RecipeDisplay;
 import net.minecraft.world.item.crafting.display.ShapedCraftingRecipeDisplay;
@@ -106,7 +103,7 @@ public abstract class Display {
      * see me.shedaniel.rei.plugin.client.categories.crafting.filler.TippedArrowRecipeFiller#apply
      */
     @NotNull
-    public static Collection<Display> ofTippedArrowRecipe(@NotNull RecipeHolder<TippedArrowRecipe> recipeHolder) {
+    public static Collection<Display> ofTippedArrowRecipe(@NotNull RecipeHolder<?> recipeHolder) {
         EntryIngredient arrowIngredient = EntryIngredient.of(Items.ARROW);
         Set<Identifier> registeredPotions = new HashSet<>();
         List<Display> displays = new ArrayList<>();
@@ -157,7 +154,7 @@ public abstract class Display {
      * see me.shedaniel.rei.plugin.client.categories.crafting.filler.MapCloningRecipeFiller#apply
      */
     @NotNull
-    public static Collection<Display> ofMapCloningRecipe(@NotNull RecipeHolder<MapCloningRecipe> recipeHolder) {
+    public static Collection<Display> ofMapCloningRecipe(@NotNull RecipeHolder<?> recipeHolder) {
         return Collections.singleton(
             new ShapelessDisplay(
                 List.of(EntryIngredient.of(Items.FILLED_MAP), EntryIngredient.of(Items.MAP)),
@@ -210,15 +207,15 @@ public abstract class Display {
     }
 
     private static Optional<Holder<TrimMaterial>> getMaterialFromIngredient(HolderLookup.Provider provider, Holder<Item> item) {
-        ProvidesTrimMaterial providesTrimMaterial = new ItemStack(item).get(DataComponents.PROVIDES_TRIM_MATERIAL);
-        return providesTrimMaterial != null ? providesTrimMaterial.unwrap(provider) : Optional.empty();
+        Holder<TrimMaterial> providesTrimMaterial = new ItemStack(item).get(DataComponents.PROVIDES_TRIM_MATERIAL);
+        return providesTrimMaterial != null ? Optional.of(providesTrimMaterial) : Optional.empty();
     }
 
     public static EntryIngredient ofSlotDisplay(SlotDisplay slot) {
         return switch (slot) {
             case SlotDisplay.Empty ignored -> EntryIngredient.empty();
             case SlotDisplay.ItemSlotDisplay s -> EntryIngredient.of(s.item().value());
-            case SlotDisplay.ItemStackSlotDisplay s -> EntryIngredient.of(s.stack());
+            case SlotDisplay.ItemStackSlotDisplay s -> EntryIngredient.of(s.stack().create());
             case SlotDisplay.TagSlotDisplay s -> ofItemTag(s.tag());
             case SlotDisplay.Composite s -> {
                 ArrayList<ItemStack> list = new ArrayList<>();
@@ -232,9 +229,9 @@ public abstract class Display {
             default -> {
                 RegistryAccess access = MinecraftServer.getServer().registryAccess();
                 try {
-                    List<ItemStack> stacks = slot.resolveForStacks(new ContextMap.Builder()
-                        .withParameter(SlotDisplayContext.REGISTRIES, access)
-                        .create(SlotDisplayContext.CONTEXT));
+                    List<ItemStack> stacks = slot.resolveForStacks(ContextMap.builder()
+                        .set(SlotDisplayContext.REGISTRIES, access)
+                        .buildAndValidate(SlotDisplayContext.CONTEXT));
                     yield EntryIngredient.of(stacks.toArray(new ItemStack[0]));
                 } catch (Exception e) {
                     MinecraftServer.LOGGER.warn("Failed to resolve slot display: {}", slot, e);
@@ -255,13 +252,7 @@ public abstract class Display {
         return ingredients.build();
     }
 
-    public static <T extends ItemLike> EntryIngredient ofItemTag(TagKey<T> tagKey) {
-        HolderGetter<T> getter = MinecraftServer.getServer().registryAccess().lookupOrThrow(tagKey.registry());
-        HolderSet.Named<T> holders = getter.get(tagKey).orElse(null);
-        if (holders == null) {
-            return EntryIngredient.empty();
-        }
-
+    public static EntryIngredient ofItemTag(HolderSet<Item> holders) {
         int size = holders.size();
         if (size == 0) {
             return EntryIngredient.empty();
@@ -271,7 +262,7 @@ public abstract class Display {
         }
 
         List<ItemStack> stackList = new ArrayList<>();
-        for (Holder<T> t : holders) {
+        for (Holder<Item> t : holders) {
             ItemStack stack = new ItemStack(t.value());
             if (!stack.isEmpty()) {
                 stackList.add(stack);

@@ -1,0 +1,42 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: violetc <58360096+s-yh-china@users.noreply.github.com>
+Date: Tue, 27 Jun 2023 14:07:00 +0800
+Subject: [PATCH] Shave snow layers
+
+
+diff --git a/net/minecraft/core/component/BlockTransformer.java b/net/minecraft/core/component/BlockTransformer.java
+index c22779cfd4ac1829dc4f3d46c545ffc4b8e94d88..0814599e21de93cd7526fe119bb79ae65f848d9f 100644
+--- a/net/minecraft/core/component/BlockTransformer.java
++++ b/net/minecraft/core/component/BlockTransformer.java
+@@ -58,7 +58,31 @@ public record BlockTransformer(List<BlockTransformer.BlockTransformData> transforms) {
+         }
+ 
+         BlockPos pos = context.getClickedPos();
+         Level level = context.getLevel();
++        // Leaves start - shaveSnowLayers
++        BlockState clickedState = level.getBlockState(pos);
++        if (org.leavesmc.leaves.LeavesConfig.modify.shaveSnowLayers && clickedState.is(net.minecraft.world.level.block.Blocks.SNOW)
++            && context.getClickedFace() != Direction.DOWN
++            && context.getItemInHand().is(net.minecraft.tags.ItemTags.SHOVELS)) {
++            int layers = clickedState.getValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS);
++            ItemStack tool = context.getItemInHand();
++            Player player = context.getPlayer();
++            boolean hasSilkTouch = net.minecraft.world.item.enchantment.EnchantmentHelper.getItemEnchantmentLevel(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH), tool) > 0;
++            BlockState shavedBlockState = layers > 1 ? clickedState.setValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS, layers - 1) : net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
++
++            level.setBlock(pos, shavedBlockState, Block.UPDATE_ALL_IMMEDIATE);
++            level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(player, shavedBlockState));
++
++            Block.popResource(level, pos, new ItemStack(hasSilkTouch ? net.minecraft.world.item.Items.SNOW : net.minecraft.world.item.Items.SNOWBALL));
++            level.playSound(player, pos, SoundEvents.SNOW_BREAK, SoundSource.BLOCKS, 1.0F, 1.0F);
++
++            if (player != null) {
++                tool.hurtAndBreak(1, player, context.getHand());
++            }
++
++            return InteractionResult.SUCCESS;
++        }
++        // Leaves end - shaveSnowLayers
+ 
+         for (BlockTransformer.BlockTransformData transformData : this.transforms) {
+             Direction clickedFace = context.getClickedFace();

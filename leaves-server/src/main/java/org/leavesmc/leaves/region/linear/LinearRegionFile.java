@@ -334,8 +334,8 @@ public class LinearRegionFile implements IRegionFile {
         }
         readLock.lock();
         try {
-            openBucket(pos.x, pos.z);
-            return this.bufferUncompressedSize[getChunkIndex(pos.x, pos.z)] > 0;
+            openBucket(pos.x(), pos.z());
+            return this.bufferUncompressedSize[getChunkIndex(pos.x(), pos.z())] > 0;
         } finally {
             readLock.unlock();
         }
@@ -593,7 +593,7 @@ public class LinearRegionFile implements IRegionFile {
         try {
             this.lastRegionAccessTime = System.currentTimeMillis();
             openRegionFile();
-            openBucket(pos.x, pos.z);
+            openBucket(pos.x(), pos.z());
             try {
                 byte[] b = toByteArray(new ByteArrayInputStream(buffer.array()));
                 int uncompressedSize = b.length;
@@ -608,10 +608,10 @@ public class LinearRegionFile implements IRegionFile {
                     b = new byte[compressedLength];
                     System.arraycopy(compressed, 0, b, 0, compressedLength);
 
-                    int index = getChunkIndex(pos.x, pos.z);
+                    int index = getChunkIndex(pos.x(), pos.z());
                     this.buffer[index] = b;
                     this.chunkTimestamps[index] = getTimestamp();
-                    this.bufferUncompressedSize[getChunkIndex(pos.x, pos.z)] = uncompressedSize;
+                    this.bufferUncompressedSize[getChunkIndex(pos.x(), pos.z())] = uncompressedSize;
                 }
             } catch (IOException e) {
                 LOGGER.error("Chunk write IOException {} {}", e, this.regionFile);
@@ -626,7 +626,7 @@ public class LinearRegionFile implements IRegionFile {
         writeLock.lock();
         try {
             openRegionFile();
-            openBucket(pos.x, pos.z);
+            openBucket(pos.x(), pos.z());
             return new DataOutputStream(new BufferedOutputStream(new LinearRegionFile.ChunkBuffer(pos)));
         } finally {
             writeLock.unlock();
@@ -674,11 +674,11 @@ public class LinearRegionFile implements IRegionFile {
         }
         readLock.lock();
         try {
-            openBucket(pos.x, pos.z);
+            openBucket(pos.x(), pos.z());
 
-            if (this.bufferUncompressedSize[getChunkIndex(pos.x, pos.z)] != 0) {
-                byte[] content = new byte[bufferUncompressedSize[getChunkIndex(pos.x, pos.z)]];
-                decompressor.decompress(this.buffer[getChunkIndex(pos.x, pos.z)], 0, content, 0, bufferUncompressedSize[getChunkIndex(pos.x, pos.z)]);
+            if (this.bufferUncompressedSize[getChunkIndex(pos.x(), pos.z())] != 0) {
+                byte[] content = new byte[bufferUncompressedSize[getChunkIndex(pos.x(), pos.z())]];
+                decompressor.decompress(this.buffer[getChunkIndex(pos.x(), pos.z())], 0, content, 0, bufferUncompressedSize[getChunkIndex(pos.x(), pos.z())]);
                 return new DataInputStream(new ByteArrayInputStream(content));
             }
             return null;
@@ -692,8 +692,8 @@ public class LinearRegionFile implements IRegionFile {
         try {
             this.lastRegionAccessTime = System.currentTimeMillis();
             openRegionFile();
-            openBucket(pos.x, pos.z);
-            int i = getChunkIndex(pos.x, pos.z);
+            openBucket(pos.x(), pos.z());
+            int i = getChunkIndex(pos.x(), pos.z());
             this.buffer[i] = null;
             this.bufferUncompressedSize[i] = 0;
             this.chunkTimestamps[i] = 0;
@@ -765,24 +765,19 @@ public class LinearRegionFile implements IRegionFile {
         return (int) (System.currentTimeMillis() / 1000L);
     }
 
-    public boolean recalculateHeader() {
+    @Override
+    public boolean moonrise$recalculateHeader() {
         return false;
     }
 
     @Override
-    public int getRecalculateCount() {
+    public int moonrise$getRecalculateCount() {
         return 0;
     }
 
-    public void setOversized(int x, int z, boolean something) {
-    }
-
-    public CompoundTag getOversizedData(int x, int z) throws IOException {
-        throw new IOException("getOversizedData is a stub " + this.regionFile);
-    }
-
-    public boolean isOversized(int x, int z) {
-        return false;
+    @Override
+    public @Nullable Boolean moonrise$tryRecalcHeader(final int expectedRecalcCount) {
+        return Boolean.FALSE;
     }
 
     public Path getPath() {

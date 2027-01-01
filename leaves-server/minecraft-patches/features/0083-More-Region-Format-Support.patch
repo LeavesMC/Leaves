@@ -1,0 +1,337 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: violetc <58360096+s-yh-china@users.noreply.github.com>
+Date: Wed, 5 Feb 2025 22:04:41 +0800
+Subject: [PATCH] More Region Format Support
+
+
+diff --git a/ca/spottedleaf/moonrise/patches/chunk_system/io/ChunkSystemRegionFileStorage.java b/ca/spottedleaf/moonrise/patches/chunk_system/io/ChunkSystemRegionFileStorage.java
+index a814512fcfb85312474ae2c2c21443843bf57831..2b0349568f38321c893a8ffa16607350ac64a599 100644
+--- a/ca/spottedleaf/moonrise/patches/chunk_system/io/ChunkSystemRegionFileStorage.java
++++ b/ca/spottedleaf/moonrise/patches/chunk_system/io/ChunkSystemRegionFileStorage.java
+@@ -8,9 +8,9 @@ public interface ChunkSystemRegionFileStorage {
+ 
+     public boolean moonrise$doesRegionFileNotExistNoIO(final int chunkX, final int chunkZ);
+ 
+-    public RegionFile moonrise$getRegionFileIfLoaded(final int chunkX, final int chunkZ);
++    public org.leavesmc.leaves.region.IRegionFile moonrise$getRegionFileIfLoaded(final int chunkX, final int chunkZ);  // Leaves - more region format
+ 
+-    public RegionFile moonrise$getRegionFileIfExists(final int chunkX, final int chunkZ) throws IOException;
++    public org.leavesmc.leaves.region.IRegionFile moonrise$getRegionFileIfExists(final int chunkX, final int chunkZ) throws IOException; // Leaves - more region format
+ 
+     public MoonriseRegionFileIO.RegionDataController.WriteData moonrise$startWrite(
+             final int chunkX, final int chunkZ, final CompoundTag compound
+diff --git a/ca/spottedleaf/moonrise/patches/chunk_system/io/MoonriseRegionFileIO.java b/ca/spottedleaf/moonrise/patches/chunk_system/io/MoonriseRegionFileIO.java
+index 3bb9b58ee97464687e348e23b99159226415c267..c06564d28ad7384e1672136021621b42ef84ca14 100644
+--- a/ca/spottedleaf/moonrise/patches/chunk_system/io/MoonriseRegionFileIO.java
++++ b/ca/spottedleaf/moonrise/patches/chunk_system/io/MoonriseRegionFileIO.java
+@@ -1273,7 +1273,7 @@ public final class MoonriseRegionFileIO {
+                 this.regionDataController.finishWrite(this.chunkX, this.chunkZ, writeData);
+                 // Paper start - flush regionfiles on save
+                 if (this.world.paperConfig().chunks.flushRegionsOnSave) {
+-                    final RegionFile regionFile = this.regionDataController.getCache().moonrise$getRegionFileIfLoaded(this.chunkX, this.chunkZ);
++                    final org.leavesmc.leaves.region.IRegionFile regionFile = this.regionDataController.getCache().moonrise$getRegionFileIfLoaded(this.chunkX, this.chunkZ); // Leaves - more region format
+                     if (regionFile != null) {
+                         regionFile.flush();
+                     } // else: evicted from cache, which should have called flush
+@@ -1489,7 +1489,7 @@ public final class MoonriseRegionFileIO {
+ 
+         public static interface IORunnable {
+ 
+-            public void run(final RegionFile regionFile) throws IOException;
++            public void run(final org.leavesmc.leaves.region.IRegionFile regionFile) throws IOException; // Leaves - more region format
+ 
+         }
+     }
+diff --git a/ca/spottedleaf/moonrise/patches/chunk_system/storage/ChunkSystemChunkBuffer.java b/ca/spottedleaf/moonrise/patches/chunk_system/storage/ChunkSystemChunkBuffer.java
+index 51c126735ace8fdde89ad97b5cab62f244212db0..a6573e327ace16b7ea320eb1440ffcbc09c7a0fd 100644
+--- a/ca/spottedleaf/moonrise/patches/chunk_system/storage/ChunkSystemChunkBuffer.java
++++ b/ca/spottedleaf/moonrise/patches/chunk_system/storage/ChunkSystemChunkBuffer.java
+@@ -8,5 +8,5 @@ public interface ChunkSystemChunkBuffer {
+ 
+     public void moonrise$setWriteOnClose(final boolean value);
+ 
+-    public void moonrise$write(final RegionFile regionFile) throws IOException;
++    public void moonrise$write(final org.leavesmc.leaves.region.IRegionFile regionFile) throws IOException; // Leaves - more region format
+ }
+diff --git a/net/minecraft/util/worldupdate/FileToUpgrade.java b/net/minecraft/util/worldupdate/FileToUpgrade.java
+index a7f2cfa9277c898038f6b9e0a3401db51012b64c..eed7abc6eb84592ade0fa1bc247c726c7891fb7f 100644
+--- a/net/minecraft/util/worldupdate/FileToUpgrade.java
++++ b/net/minecraft/util/worldupdate/FileToUpgrade.java
+@@ -4,5 +4,5 @@ import java.util.List;
+ import net.minecraft.world.level.ChunkPos;
+ import net.minecraft.world.level.chunk.storage.RegionFile;
+ 
+-public record FileToUpgrade(RegionFile file, List<ChunkPos> chunksToUpgrade) {
++public record FileToUpgrade(org.leavesmc.leaves.region.IRegionFile file, List<ChunkPos> chunksToUpgrade) { // Leaves - more region format
+ }
+diff --git a/net/minecraft/util/worldupdate/RegionStorageUpgrader.java b/net/minecraft/util/worldupdate/RegionStorageUpgrader.java
+index b228cd6c54e8c8998923ab332882d99092769c67..cc5ffdd559eb0ec66516814336714f6d84110e29 100644
+--- a/net/minecraft/util/worldupdate/RegionStorageUpgrader.java
++++ b/net/minecraft/util/worldupdate/RegionStorageUpgrader.java
+@@ -36,7 +36,7 @@ import org.slf4j.Logger;
+ public class RegionStorageUpgrader {
+     private static final Logger LOGGER = LogUtils.getLogger();
+     private static final String NEW_DIRECTORY_PREFIX = "new_";
+-    private static final Pattern REGEX = Pattern.compile("^r\\.(-?[0-9]+)\\.(-?[0-9]+)\\.mca$");
++    private static final Pattern REGEX = org.leavesmc.leaves.region.IRegionFileFactory.getRegionFileRegex(); // Leaves - more region format
+     private final DataFixer dataFixer;
+     private final UpgradeProgress upgradeProgress;
+     private final String type;
+@@ -162,7 +162,7 @@ public class RegionStorageUpgrader {
+     }
+ 
+     private static List<FileToUpgrade> getAllChunkPositions(final RegionStorageInfo info, final Path regionFolder) {
+-        File[] files = regionFolder.toFile().listFiles((dir, name) -> name.endsWith(".mca"));
++        File[] files = regionFolder.toFile().listFiles((dir, name) -> org.leavesmc.leaves.region.IRegionFileFactory.isRegionFile(name)); // Leaves - more region format
+         if (files == null) {
+             return List.of();
+         }
+@@ -176,7 +176,7 @@ public class RegionStorageUpgrader {
+                 int zOffset = Integer.parseInt(regex.group(2)) << 5;
+                 List<ChunkPos> chunkPositions = Lists.newArrayList();
+ 
+-                try (RegionFile regionSource = new RegionFile(info, regionFile.toPath(), regionFolder, true)) {
++                try (org.leavesmc.leaves.region.IRegionFile regionSource = org.leavesmc.leaves.region.IRegionFileFactory.createRegionFile(info, regionFile.toPath(), regionFolder, true)) { // Leaves - more region format
+                     for (int x = 0; x < 32; x++) {
+                         for (int z = 0; z < 32; z++) {
+                             ChunkPos pos = new ChunkPos(x + xOffset, z + zOffset);
+@@ -253,7 +253,7 @@ public class RegionStorageUpgrader {
+         return storage.upgradeChunkTag(chunkTag, this.defaultVersion, this.dataFixContextTag, targetVersion);
+     }
+ 
+-    private void onFileFinished(final RegionFile regionFile) {
++    private void onFileFinished(org.leavesmc.leaves.region.IRegionFile regionFile) { // Leaves - more region format
+         if (this.recreateRegionFiles) {
+             if (this.previousWriteFuture != null) {
+                 this.previousWriteFuture.join();
+diff --git a/net/minecraft/world/level/chunk/storage/RegionFile.java b/net/minecraft/world/level/chunk/storage/RegionFile.java
+index 42d07aef0b2f646ec52ed6f4e7c003dbf82bd92d..ef32fdb94989bc293ba7f4bb785e67754ddda809 100644
+--- a/net/minecraft/world/level/chunk/storage/RegionFile.java
++++ b/net/minecraft/world/level/chunk/storage/RegionFile.java
+@@ -22,7 +22,7 @@ import net.minecraft.world.level.ChunkPos;
+ import org.jspecify.annotations.Nullable;
+ import org.slf4j.Logger;
+ 
+-public class RegionFile implements AutoCloseable, ca.spottedleaf.moonrise.patches.chunk_system.storage.ChunkSystemRegionFile { // Paper - rewrite chunk system
++public class RegionFile implements org.leavesmc.leaves.region.IRegionFile { // Paper - rewrite chunk system // Leaves - more region format
+     private static final Logger LOGGER = LogUtils.getLogger();
+     public static final int MAX_CHUNK_SIZE = 500 * 1024 * 1024; // Paper - don't write garbage data to disk if writing serialization fails
+     private static final int SECTOR_BYTES = 4096;
+@@ -789,7 +789,7 @@ public class RegionFile implements AutoCloseable, ca.spottedleaf.moonrise.patche
+         }
+     }
+ 
+-    protected synchronized void write(final ChunkPos pos, final ByteBuffer data) throws IOException {
++    public synchronized void write(ChunkPos pos, ByteBuffer data) throws IOException { // Leaves - more region format
+         int offsetIndex = getOffsetIndex(pos);
+         int offset = this.offsets.get(offsetIndex);
+         int sectorNumber = getSectorNumber(offset);
+@@ -907,7 +907,7 @@ public class RegionFile implements AutoCloseable, ca.spottedleaf.moonrise.patche
+         }
+ 
+         @Override
+-        public final void moonrise$write(final RegionFile regionFile) throws IOException {
++        public final void moonrise$write(final org.leavesmc.leaves.region.IRegionFile regionFile) throws IOException { // Leaves - more region format
+             regionFile.write(this.pos, ByteBuffer.wrap(this.buf, 0, this.count));
+         }
+         // Paper end - rewrite chunk system
+diff --git a/net/minecraft/world/level/chunk/storage/RegionFileStorage.java b/net/minecraft/world/level/chunk/storage/RegionFileStorage.java
+index e47a91b1869801258d0db20c126722fb06522c80..23f60788e8eda68d0341bf06457f2f0ee260fe23 100644
+--- a/net/minecraft/world/level/chunk/storage/RegionFileStorage.java
++++ b/net/minecraft/world/level/chunk/storage/RegionFileStorage.java
+@@ -23,6 +23,6 @@
+     public static final String ANVIL_EXTENSION = ".mca";
+     private static final int MAX_CACHE_SIZE = 256;
+-    private final Long2ObjectLinkedOpenHashMap<Optional<RegionFile>> regionCache = new Long2ObjectLinkedOpenHashMap<>();
++    private final Long2ObjectLinkedOpenHashMap<Optional<org.leavesmc.leaves.region.IRegionFile>> regionCache = new Long2ObjectLinkedOpenHashMap<>(); // Leaves - more region format
+     private final RegionStorageInfo info;
+     private final Path folder;
+     private final boolean sync;
+@@ -29,6 +29,6 @@
+ 
+     // Paper start - rewrite chunk system
+-    private static final int REGION_SHIFT = 5;
++    public static final int REGION_SHIFT = 5; // Leaves - private -> public
+     private static final int MAX_NON_EXISTING_CACHE = 1024 * 4;
+     private final it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet nonExistingRegionFiles = new it.unimi.dsi.fastutil.longs.LongLinkedOpenHashSet();
+     private static String getRegionFileName(final int chunkX, final int chunkZ) {
+@@ -64,15 +64,15 @@
+     @Override
+     public final boolean moonrise$doesRegionFileNotExistNoIO(final int chunkX, final int chunkZ) {
+         return !this.doesRegionFilePossiblyExist(ChunkPos.pack(chunkX >> REGION_SHIFT, chunkZ >> REGION_SHIFT));
+     }
+ 
+     @Override
+-    public synchronized final RegionFile moonrise$getRegionFileIfLoaded(final int chunkX, final int chunkZ) {
++    public synchronized final org.leavesmc.leaves.region.IRegionFile moonrise$getRegionFileIfLoaded(final int chunkX, final int chunkZ) { // Leaves - more region format
+-        final Optional<RegionFile> ret = this.regionCache.getAndMoveToFirst(ChunkPos.pack(chunkX >> REGION_SHIFT, chunkZ >> REGION_SHIFT));
++        final Optional<org.leavesmc.leaves.region.IRegionFile> ret = this.regionCache.getAndMoveToFirst(ChunkPos.pack(chunkX >> REGION_SHIFT, chunkZ >> REGION_SHIFT)); // Leaves - more region format
+         return ret == null || ret.isEmpty() ? null : ret.get();
+     }
+ 
+     @Override
+-    public synchronized final RegionFile moonrise$getRegionFileIfExists(final int chunkX, final int chunkZ) throws IOException {
++    public synchronized final org.leavesmc.leaves.region.IRegionFile moonrise$getRegionFileIfExists(final int chunkX, final int chunkZ) throws IOException { // Leaves - more region format
+         return this.getRegionFile(new ChunkPos(chunkX, chunkZ), false);
+     }
+@@ -91,5 +91,5 @@
+         final ChunkPos pos = new ChunkPos(chunkX, chunkZ);
+-        final RegionFile regionFile = this.getRegionFile(pos, true);
++        final org.leavesmc.leaves.region.IRegionFile regionFile = this.getRegionFile(pos, true); // Leaves - more region format
+ 
+         // note: not required to keep regionfile loaded after this call, as the write param takes a regionfile as input
+         // (and, the regionfile parameter is unused for writing until the write call)
+@@ -123,7 +123,7 @@
+     ) throws IOException {
+         final ChunkPos pos = new ChunkPos(chunkX, chunkZ);
+         if (writeData.result() == ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.RegionDataController.WriteData.WriteResult.DELETE) {
+-            final RegionFile regionFile = this.moonrise$getRegionFileIfExists(chunkX, chunkZ);
++            final org.leavesmc.leaves.region.IRegionFile regionFile = this.moonrise$getRegionFileIfExists(chunkX, chunkZ); // Leaves - more region format
+             if (regionFile != null) {
+                 regionFile.clear(pos);
+             } // else: didn't exist
+@@ -140,4 +140,4 @@
+     ) throws IOException {
+-        final RegionFile regionFile = this.moonrise$getRegionFileIfExists(chunkX, chunkZ);
++        final org.leavesmc.leaves.region.IRegionFile regionFile = this.moonrise$getRegionFileIfExists(chunkX, chunkZ); // Leaves - more region format
+ 
+         // retrieve the count after reading under the regionfile lock, so that it matches the header the data was read with
+@@ -198,3 +198,3 @@
+ 
+-        final RegionFile regionFile = this.moonrise$getRegionFileIfExists(chunkX, chunkZ);
++        final org.leavesmc.leaves.region.IRegionFile regionFile = this.moonrise$getRegionFileIfExists(chunkX, chunkZ); // Leaves - more region format
+         if (regionFile == null || ((ca.spottedleaf.moonrise.patches.chunk_system.storage.ChunkSystemRegionFile)regionFile).moonrise$getRecalculateCount() != readData.recalculateCount()) {
+@@ -223,9 +223,9 @@
+     public RegionFileStorage(final RegionStorageInfo info, final Path folder, final boolean sync) {
+         this.folder = folder;
+         this.sync = sync;
+         this.info = info;
+     }
+ 
+-    private @Nullable RegionFile getRegionFile(final ChunkPos pos, final boolean create) throws IOException {
++    private org.leavesmc.leaves.region.@Nullable IRegionFile getRegionFile(final ChunkPos pos, final boolean create) throws IOException { // Leaves - more region format
+         // Paper start - rewrite chunk system
+         synchronized (this) {
+@@ -232,5 +232,5 @@
+             final long key = ChunkPos.pack(pos.x() >> REGION_SHIFT, pos.z() >> REGION_SHIFT);
+ 
+-            final Optional<RegionFile> cached = this.regionCache.getAndMoveToFirst(key);
++            final Optional<org.leavesmc.leaves.region.IRegionFile> cached = this.regionCache.getAndMoveToFirst(key); // Leaves - more region format
+             if (cached != null) {
+                 if (cached.isPresent()) {
+@@ -245,14 +245,26 @@
+             if (!create && !this.doesRegionFilePossiblyExist(key)) {
+                 return null;
+             }
+ 
+-            final Path regionPath = this.folder.resolve(getRegionFileName(pos.x(), pos.z()));
+-
+-            if (!create && !Files.isRegularFile(regionPath)) {
+-                // unlike vanilla, do not cache Optional.empty() here: missing regions are tracked in
+-                // nonExistingRegionFiles so that a read miss cannot evict a live RegionFile from the cache
+-                this.markNonExisting(key);
+-                return null;
+-            }
++            // Leaves start - more region format
++            Path regionPath = null;
++            for (String fileName : org.leavesmc.leaves.region.IRegionFileFactory.getRegionFileName(pos.x(), pos.z())) {
++                final Path newRegionPath = this.folder.resolve(fileName);
++                if (Files.isRegularFile(newRegionPath)) {
++                    regionPath = newRegionPath;
++                    break;
++                }
++            }
++
++            if (regionPath == null) {
++                if (!create) {
++                    // unlike vanilla, do not cache Optional.empty() here: missing regions are tracked in
++                    // nonExistingRegionFiles so that a read miss cannot evict a live RegionFile from the cache
++                    this.markNonExisting(key);
++                    return null;
++                }
++                regionPath = this.folder.resolve(org.leavesmc.leaves.region.IRegionFileFactory.getFirstRegionFileName(pos.x(), pos.z()));
++            }
++            // Leaves end - more region format
+ 
+             final int cacheSize = io.papermc.paper.configuration.GlobalConfiguration.get() == null ? 256 : io.papermc.paper.configuration.GlobalConfiguration.get().misc.regionFileCacheSize; // Paper - Sanitise RegionFileCache and make configurable - Config not available during initial FileFixerUpper run
+@@ -260,14 +272,14 @@
+             if (this.regionCache.size() >= cacheSize) {
+-                final Optional<RegionFile> evicted = this.regionCache.removeLast();
++                final Optional<org.leavesmc.leaves.region.IRegionFile> evicted = this.regionCache.removeLast(); // Leaves - more region format
+                 if (evicted.isPresent()) {
+                     evicted.get().close();
+                 }
+             }
+ 
+             this.createRegionFile(key);
+ 
+             FileUtil.createDirectoriesSafe(this.folder);
+ 
+-            final RegionFile ret = new RegionFile(this.info, regionPath, this.folder, this.sync);
++            final org.leavesmc.leaves.region.IRegionFile ret = org.leavesmc.leaves.region.IRegionFileFactory.createRegionFile(this.info, regionPath, this.folder, this.sync); // Leaves - more region format
+ 
+             this.regionCache.putAndMoveToFirst(key, Optional.of(ret));
+@@ -278,5 +290,5 @@
+     }
+ 
+-    private RegionFile getOrCreateRegionFile(final ChunkPos pos) throws IOException {
++    private org.leavesmc.leaves.region.IRegionFile getOrCreateRegionFile(final ChunkPos pos) throws IOException { // Leaves - more region format
+         return Objects.requireNonNull(this.getRegionFile(pos, true));
+     }
+@@ -284,5 +296,5 @@
+     public @Nullable CompoundTag read(final ChunkPos pos) throws IOException {
+-        RegionFile region = this.getRegionFile(pos, false);
++        org.leavesmc.leaves.region.IRegionFile region = this.getRegionFile(pos, false); // Leaves - more region format
+         if (region == null) {
+             return null;
+         }
+@@ -301,8 +313,8 @@
+         if (storedPos.equals(pos)) {
+             return serialisedChunkData;
+         }
+ 
+-        final RegionFile regionFile = this.getRegionFile(pos, false);
++        final org.leavesmc.leaves.region.IRegionFile regionFile = this.getRegionFile(pos, false); // Leaves - more region format
+         if (regionFile == null) {
+             return serialisedChunkData;
+         }
+@@ -323,4 +335,4 @@
+     public void scanChunk(final ChunkPos pos, final StreamTagVisitor scanner) throws IOException {
+-        RegionFile region = this.getRegionFile(pos, false);
++        org.leavesmc.leaves.region.IRegionFile region = this.getRegionFile(pos, false); // Leaves - more region format
+         if (region != null) {
+             try (DataInputStream regionChunkInputStream = region.getChunkDataInputStream(pos)) {
+@@ -341,4 +353,4 @@
+         if (!SharedConstants.DEBUG_DONT_SAVE_WORLD) {
+-            RegionFile region = this.getOrCreateRegionFile(pos);
++            org.leavesmc.leaves.region.IRegionFile region = this.getOrCreateRegionFile(pos); // Leaves - more region format
+             if (value == null) {
+                 region.clear(pos);
+@@ -366,7 +378,7 @@
+             final ExceptionCollector<IOException> exceptionCollector = new ExceptionCollector<>();
+-            for (final Optional<RegionFile> entry : this.regionCache.values()) {
++            for (final Optional<org.leavesmc.leaves.region.IRegionFile> entry : this.regionCache.values()) { // Leaves - more region format
+                 if (entry.isEmpty()) {
+                     continue;
+                 }
+                 try {
+                     entry.get().close();
+@@ -385,7 +397,7 @@
+             final ExceptionCollector<IOException> exceptionCollector = new ExceptionCollector<>();
+-            for (final Optional<RegionFile> entry : this.regionCache.values()) {
++            for (final Optional<org.leavesmc.leaves.region.IRegionFile> entry : this.regionCache.values()) { // Leaves - more region format
+                 if (entry.isEmpty()) {
+                     continue;
+                 }
+                 try {
+                     entry.get().flush();
+diff --git a/ca/spottedleaf/moonrise/patches/chunk_system/storage/RegionFileRecovery.java b/ca/spottedleaf/moonrise/patches/chunk_system/storage/RegionFileRecovery.java
+--- a/ca/spottedleaf/moonrise/patches/chunk_system/storage/RegionFileRecovery.java
++++ b/ca/spottedleaf/moonrise/patches/chunk_system/storage/RegionFileRecovery.java
+@@ -43,5 +43,5 @@
+     public static ChunkPos getRegionFileCoordinates(final Path file) {
+         final String fileName = file.getFileName().toString();
+-        if (!fileName.startsWith("r.") || !fileName.endsWith(".mca")) {
++        if (!fileName.startsWith("r.") || !org.leavesmc.leaves.region.IRegionFileFactory.isRegionFile(fileName)) { // Leaves - more region format
+             return null;
+         }
